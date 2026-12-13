@@ -1,0 +1,31 @@
+name: af_tunnel
+description: "AF TUNNEL - Black Clover Inspired VPN Client"
+publish_to: 'none'
+version: 2.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_v2ray: ^1.0.10
+  cryptography: ^2.7.0
+  provider: ^6.1.2
+  shared_preferences: ^2.3.2
+  flutter_secure_storage: ^9.2.2
+  url_launcher: ^6.3.1
+  fl_chart: ^0.69.0
+  flutter_launcher_icons: ^0.14.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data.enc
+    - assets/images/
