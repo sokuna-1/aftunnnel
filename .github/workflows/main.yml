@@ -8,6 +8,7 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -28,15 +29,8 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build Release APK and collect outputs
-        run: |
-          flutter build apk --release --android-skip-build-dependency-validation || true
-          mkdir -p build/app/outputs/flutter-apk
-          if [ -d "/tmp/af_build" ]; then
-            find /tmp/af_build -name "*.apk" -exec cp -f {} build/app/outputs/flutter-apk/ \;
-          fi
-          ls -lh build/app/outputs/flutter-apk/
-          test -n "$(ls -A build/app/outputs/flutter-apk/*.apk 2>/dev/null)"
+      - name: Build Release APK
+        run: flutter build apk --release
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
