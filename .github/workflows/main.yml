@@ -5,9 +5,14 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -28,18 +33,45 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build Release APK and collect outputs
-        run: |
-          flutter build apk --release --android-skip-build-dependency-validation || true
-          mkdir -p build/app/outputs/flutter-apk
-          if [ -d "/tmp/af_build" ]; then
-            find /tmp/af_build -name "*.apk" -exec cp -f {} build/app/outputs/flutter-apk/ \;
-          fi
-          ls -lh build/app/outputs/flutter-apk/
-          test -n "$(ls -A build/app/outputs/flutter-apk/*.apk 2>/dev/null)"
+      - name: Build Release APK
+        run: flutter build apk --release
 
       - name: Upload Release APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: AF-TUNNEL-release-apk
           path: build/app/outputs/flutter-apk/*.apk
+
+      - name: Report build failure to Copilot
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const issue = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Actions build failed: ${context.workflow} (${context.sha.slice(0, 7)})`,
+              body: [
+                'The Flutter release APK build failed.',
+                '',
+                `- Workflow: ${context.workflow}`,
+                `- Commit: ${context.sha}`,
+                `- Run: ${runUrl}`,
+                '',
+                'Please inspect the failed job logs, fix the root cause, run the relevant checks, and open a pull request. Do not merge or close this issue unless the fix is verified.'
+              ].join('\n'),
+              labels: ['bug']
+            });
+
+            try {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.data.number,
+                assignees: ['copilot-swe-agent[bot]']
+              });
+            } catch (error) {
+              core.warning(`Could not assign Copilot: ${error.message}`);
+            }
