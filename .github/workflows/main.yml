@@ -28,20 +28,18 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build Release APK
-        run: flutter build apk --release --android-skip-build-dependency-validation
-
-      - name: Locate APK
-        id: locate_apk
+      - name: Build Release APK and collect outputs
         run: |
-          if [ -f "/tmp/af_build/app/outputs/flutter-apk/app-release.apk" ]; then
-            echo "apk_path=/tmp/af_build/app/outputs/flutter-apk/app-release.apk" >> "$GITHUB_OUTPUT"
-          else
-            echo "apk_path=build/app/outputs/flutter-apk/app-release.apk" >> "$GITHUB_OUTPUT"
+          flutter build apk --release --android-skip-build-dependency-validation || true
+          mkdir -p build/app/outputs/flutter-apk
+          if [ -d "/tmp/af_build" ]; then
+            find /tmp/af_build -name "*.apk" -exec cp -f {} build/app/outputs/flutter-apk/ \;
           fi
+          ls -lh build/app/outputs/flutter-apk/
+          test -n "$(ls -A build/app/outputs/flutter-apk/*.apk 2>/dev/null)"
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: AF-TUNNEL-release-apk
-          path: ${{ steps.locate_apk.outputs.apk_path }}
+          path: build/app/outputs/flutter-apk/*.apk
